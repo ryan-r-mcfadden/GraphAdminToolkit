@@ -1,0 +1,35 @@
+name: Tests
+
+# Run on every push, and on pull requests from other people's forks.
+on:
+  push:
+  pull_request:
+
+# The job only needs to read the code, so it gets nothing else.
+permissions:
+  contents: read
+
+jobs:
+  pester:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Get the code
+        # Pinned to an exact commit, because tags can be moved to different code.
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install Pester 5
+        shell: pwsh
+        run: |
+          Set-PSRepository PSGallery -InstallationPolicy Trusted
+          Install-Module Pester -Scope CurrentUser -Force -MinimumVersion 5.0 -MaximumVersion 5.99.99
+
+      - name: Run tests
+        shell: pwsh
+        run: |
+          Remove-Module Pester -ErrorAction SilentlyContinue
+          Import-Module Pester -MinimumVersion 5.0 -MaximumVersion 5.99.99 -ErrorAction Stop
+          # -CI makes this step fail when any test fails.
+          Invoke-Pester ./tests -Output Detailed -CI
