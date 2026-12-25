@@ -26,10 +26,13 @@ function Get-ExpiringAppCredential {
     begin {
         $start = $AsOf.ToUniversalTime()
         $cutoff = $start.AddDays($Days)
+        $appCount = 0
+        $foundCount = 0
     }
 
     # Runs once for each app in the pipeline.
     process {
+        $appCount++
         # Put both credential types in one list so the date check is written only once.
         $credentials = @(
             foreach ($secret in $Application.PasswordCredentials) {
@@ -45,7 +48,8 @@ function Get-ExpiringAppCredential {
 
             $expires = $credential.Item.EndDateTime.ToUniversalTime()
             if ($expires -gt $cutoff) { continue }
-
+            
+            $foundCount++
             [pscustomobject]@{
                 AppName        = $Application.DisplayName
                 AppId          = $Application.AppId
@@ -56,5 +60,8 @@ function Get-ExpiringAppCredential {
                 Status         = if ($expires -le $start) { 'Expired' } else { 'Expiring' }
             }
         }
+    }
+    end {
+        Write-Host "Checked $appCount apps, found $foundCount credentials expired or expiring within $Days days."
     }
 }

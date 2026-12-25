@@ -91,7 +91,20 @@ Describe 'Get-ExpiringAppCredential' {
 
         $result = @($apps | Get-ExpiringAppCredential -Days 30 -AsOf $asOf)
 
-        $result.Count           | Should -Be 2
+        $result.Count               | Should -Be 2
         ($result.AppName -join ',') | Should -Be 'One,Two'
+    }
+
+    It 'summarizes how many apps were checked' {
+        $apps = @(
+            New-FakeApp -Name 'One' -SecretEnds $asOf.AddDays(5)
+            New-FakeApp -Name 'Two' -SecretEnds $asOf.AddDays(200)
+            New-FakeApp -Name 'Three' 
+        )
+
+        $result = @($apps | Get-ExpiringAppCredential -Days 30 -AsOf $asOf -InformationVariable summary)
+
+        $result.Count | Should -Be 1
+        $summary | Should -Be 'Checked 3 apps, found 1 credentials expired or expiring within 30 days.'
     }
 }
