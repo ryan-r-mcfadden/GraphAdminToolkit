@@ -105,6 +105,16 @@ Describe 'Get-ExpiringAppCredential' {
         $result = @($apps | Get-ExpiringAppCredential -Days 30 -AsOf $asOf -InformationVariable summary)
 
         $result.Count | Should -Be 1
-        $summary | Should -Be 'Checked 3 apps, found 1 credentials expired or expiring within 30 days.'
+        $result[0].AppName | Should -Be 'One'
+        "$summary" | Should -Be 'Checked 3 apps, found 1 credentials expired or expiring within 30 days.'
+    }
+
+    It 'handles empty apps' {
+        $apps = @()
+
+        $result = @($apps | Get-ExpiringAppCredential -Days 30 -AsOf $asOf -InformationVariable summary)
+        
+        $result.Count | Should -Be 0
+        "$summary"| Should -Be 'Checked 0 apps, found 0 credentials expired or expiring within 30 days.'
     }
 }
